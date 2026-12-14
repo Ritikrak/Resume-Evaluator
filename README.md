@@ -1,48 +1,51 @@
 # 📄 Resume Evaluator
 
-An intelligent Resume Evaluator that analyzes resumes, evaluates candidate skills, and provides feedback to help job seekers improve their resumes and increase their chances of getting shortlisted.
+An AI-powered Resume Evaluator built using Python and Large Language Models (LLMs). The application analyzes resumes, extracts relevant information, evaluates candidate skills, and provides intelligent feedback using the Groq API.
+
+It uses document parsing and loading libraries to process resume files, Pydantic for structured data validation, and LLM-based analysis to generate meaningful evaluation results.
 
 ## 🚀 Features
 
-- **Resume Upload:** Upload resumes in PDF format.
-- **Resume Parsing:** Extract important information such as name, education, skills, experience, and projects.
-- **Skill Analysis:** Identify technical and professional skills mentioned in the resume.
-- **Resume Scoring:** Evaluate resumes based on predefined criteria.
-- **Job Description Matching:** Compare resume content with job requirements.
-- **Improvement Suggestions:** Provide recommendations to improve resume quality.
-- **User-Friendly Interface:** Simple and intuitive interface for easy navigation.
+- **Resume Upload & Parsing:** Load and extract text from resume documents.
+- **Document Processing:** Process resume content using document loaders and parsing libraries.
+- **LLM-Powered Analysis:** Use Groq API to analyze resume content.
+- **Skill Extraction:** Identify technical skills, soft skills, education, and experience.
+- **Resume Evaluation:** Evaluate resume quality based on its content.
+- **Structured Output:** Use Pydantic models to validate and structure LLM responses.
+- **Improvement Suggestions:** Generate AI-based recommendations to improve resumes.
+- **Job Description Matching:** Analyze how well a resume matches a given job description.
 
-## 🛠️ Tech Stack
+## 🛠️ Tech Stack & Libraries
 
-Update this section according to the technologies used in your project.
-
-- **Frontend:** HTML, CSS, JavaScript / React
-- **Backend:** Python / Flask
-- **Database:** SQLite / MySQL
-- **PDF Processing:** PyPDF2 / pdfplumber
-- **AI/ML:** NLP / Machine Learning
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| Groq API | LLM-powered resume analysis |
+| LangChain | LLM integration and document processing |
+| Document Loaders | Resume document loading |
+| Pydantic | Structured output and data validation |
+| PyPDF / PDF Parser | Extract text from PDF resumes |
+| dotenv | Manage environment variables |
 
 ## 📂 Project Structure
 
 ```text
 Resume-Evaluator/
 │
-├── frontend/
-│   ├── index.html
-│   ├── style.css
-│   └── script.js
+├── main.py
+├── config.py
+├── models/
+│   └── resume_model.py
 │
-├── backend/
-│   ├── app.py
-│   └── requirements.txt
+├── services/
+│   ├── resume_parser.py
+│   └── resume_analyzer.py
 │
-├── uploads/
-│
-├── README.md
-└── .gitignore
+├── requirements.txt
+├── .env.example
+├── .gitignore
+└── README.md
 ```
-
-*Note: The project structure may vary depending on your implementation.*
 
 ## ⚙️ Installation & Setup
 
@@ -52,7 +55,7 @@ Resume-Evaluator/
 git clone https://github.com/your-username/Resume-Evaluator.git
 ```
 
-### 2. Navigate to the Project Directory
+### 2. Navigate to the Project
 
 ```bash
 cd Resume-Evaluator
@@ -64,7 +67,7 @@ cd Resume-Evaluator
 python -m venv venv
 ```
 
-Activate it:
+Activate the environment:
 
 **Windows:**
 ```bash
@@ -82,52 +85,54 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 5. Run the Application
+### 5. Configure Groq API Key
+
+Create a `.env` file in the root directory:
+
+```env
+GROQ_API_KEY=your_groq_api_key
+```
+
+Get your API key from [Groq Console](https://console.groq.com/).
+
+### 6. Run the Application
 
 ```bash
-python app.py
+python main.py
 ```
 
-Open the application in your browser using the local URL displayed in the terminal.
+## 🔄 How It Works
 
-## 📸 Screenshots
+1. **Document Loading:** The resume is uploaded and loaded using document parsing libraries.
+2. **Text Extraction:** Relevant text is extracted from the uploaded document.
+3. **LLM Processing:** Extracted resume content is passed to an LLM through the Groq API.
+4. **Information Extraction:** The LLM identifies candidate details, skills, education, and experience.
+5. **Pydantic Validation:** The generated response is validated against predefined Pydantic models.
+6. **Resume Evaluation:** The LLM evaluates the resume and generates scores and feedback.
+7. **Final Output:** Structured evaluation results and improvement suggestions are returned.
 
-Add screenshots of your application here.
+## 🧠 Core Concepts Used
 
-```markdown
-![Home Page](screenshots/home.png)
-![Resume Analysis](screenshots/result.png)
-```
+- **LLM Integration:** Connecting Python applications with Groq-hosted language models.
+- **Prompt Engineering:** Designing prompts for accurate resume evaluation.
+- **Document Parsing:** Extracting meaningful text from resume documents.
+- **Pydantic Models:** Enforcing structured and validated LLM responses.
+- **API Integration:** Communicating with external LLM services.
 
-## 🎯 Project Objective
+## 🔮 Future Improvements
 
-The main objective of this project is to simplify the resume evaluation process by automating resume analysis, identifying skill gaps, and providing actionable feedback.
-
-It helps candidates understand how well their resumes align with job requirements and what improvements they can make.
-
-## 🔮 Future Enhancements
-
-- AI-powered resume analysis.
-- ATS (Applicant Tracking System) compatibility checking.
-- Job-specific resume recommendations.
-- Resume template suggestions.
-- Support for multiple resume formats.
-- Downloadable evaluation reports.
-
-## 🤝 Contributing
-
-Contributions are welcome!
-
-1. Fork the repository.
-2. Create a new branch.
-3. Make your changes.
-4. Submit a pull request.
+- Add ATS compatibility analysis.
+- Support multiple resume formats.
+- Improve job description matching.
+- Generate downloadable resume evaluation reports.
+- Add detailed skill gap analysis.
+- Introduce customizable evaluation criteria.
 
 ## 👨‍💻 Author
 
 **Your Name**
 
-- GitHub: [Your GitHub Profile](https://github.com/ritikrak)
+- GitHub: [Your GitHub](https://github.com/ritikrak)
 
 ## 📜 License
 
