@@ -105,7 +105,9 @@ def get_client() -> Groq:
     if client is None:
         api_key = os.getenv("GROQ_API_KEY")
         if not api_key:
-            raise ValueError("GROQ_API_KEY is not set. Add it to your .env file.")
+            raise ValueError(
+                "GROQ_API_KEY is not set. Add it to .env or configure it in Streamlit secrets."
+            )
         client = Groq(api_key=api_key)
     return client
 

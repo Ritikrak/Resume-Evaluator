@@ -82,12 +82,12 @@ source venv/bin/activate
 ### 4. Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+uv sync
 ```
 
 ### 5. Configure Groq API Key
 
-Create a `.env` file in the root directory:
+For local use, create a `.env` file in the root directory:
 
 ```env
 GROQ_API_KEY=your_groq_api_key
@@ -95,10 +95,16 @@ GROQ_API_KEY=your_groq_api_key
 
 Get your API key from [Groq Console](https://console.groq.com/).
 
+For Streamlit Community Cloud, add the key in your app's **Settings > Secrets**:
+
+```toml
+GROQ_API_KEY = "your_groq_api_key"
+```
+
 ### 6. Run the Application
 
 ```bash
-python main.py
+uv run streamlit run streamlit_app.py
 ```
 
 ## 🔄 How It Works

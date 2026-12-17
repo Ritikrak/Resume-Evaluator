@@ -1,7 +1,9 @@
 import json
+import os
 from io import BytesIO
 
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
 from resume_parser import (
     final_score,
@@ -10,6 +12,22 @@ from resume_parser import (
     parse_resume,
     read_resume,
 )
+
+
+def configure_groq_api_key() -> bool:
+    if os.getenv("GROQ_API_KEY"):
+        return True
+
+    try:
+        api_key = st.secrets.get("GROQ_API_KEY")
+    except StreamlitSecretNotFoundError:
+        return False
+
+    if not isinstance(api_key, str) or not api_key.strip():
+        return False
+
+    os.environ["GROQ_API_KEY"] = api_key.strip()
+    return True
 
 
 st.set_page_config(
@@ -42,7 +60,7 @@ with st.sidebar:
     st.write("2. Upload one PDF or DOCX resume.")
     st.write("3. Review the match score and extracted details.")
     st.divider()
-    st.caption("Evaluation uses the Groq API configured by GROQ_API_KEY in your .env file.")
+    st.caption("Configure GROQ_API_KEY in .env or Streamlit secrets to use the Groq API.")
 
 st.subheader("Job description")
 description = st.text_area(
@@ -68,6 +86,11 @@ if evaluate:
         st.error("Enter a job description before starting the evaluation.")
     elif uploaded_resume is None:
         st.error("Upload a PDF or DOCX resume before starting the evaluation.")
+    elif not configure_groq_api_key():
+        st.error(
+            "GROQ_API_KEY is missing. Add it to .env for local use or to "
+            "Streamlit Community Cloud app settings under Secrets."
+        )
     else:
         try:
             with st.spinner("Reading the resume and evaluating the match..."):
