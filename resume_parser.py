@@ -1,21 +1,19 @@
+import json
 import os
 import time
 import sys
 from pathlib import Path
+from typing import BinaryIO
+
 from dotenv import load_dotenv
 from groq import Groq
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
 load_dotenv()
-my_api_key=os.getenv("GROQ_API_KEY")
-
-if not my_api_key:
-    raise ValueError("API key kaha hai bhai")
-
-client=Groq(api_key=my_api_key)
+client: Groq | None = None
 model = "openai/gpt-oss-120b"
 
 
@@ -182,7 +180,7 @@ def final_score(job,resume):
     response_format={
         "type": "json_object"
     }
-    response = client.chat.completions.create(model=model, messages=messages, response_format=response_format)
+    response = get_client().chat.completions.create(model=model, messages=messages, response_format=response_format)
     data = json.loads(response.choices[0].message.content)
     return MatchResult(**data)
 def parse_resume(resume_text):
@@ -235,7 +233,7 @@ def parse_resume(resume_text):
     response_format={
         "type": "json_object"
     }
-    response=client.chat.completions.create(model=model, messages=messages, response_format=response_format)
+    response=get_client().chat.completions.create(model=model, messages=messages, response_format=response_format)
     raw_output = response.choices[0].message.content
     data = json.loads(raw_output)
     resume = Resume(**data)
@@ -244,7 +242,7 @@ def parse_resume(resume_text):
 
 from pypdf import PdfReader
 from docx import Document
-def read_pdf(file_path):
+def read_pdf(file_path: Path | str | BinaryIO):
     reader = PdfReader(file_path)
     text = ""
     for page in reader.pages:
@@ -253,7 +251,7 @@ def read_pdf(file_path):
             text += page_text + "\n"
     return text
 
-def read_docx(file_path):
+def read_docx(file_path: Path | str | BinaryIO):
     document = Document(file_path)
     text = ""
     for paragraph in document.paragraphs:
@@ -268,66 +266,54 @@ def read_docx(file_path):
     return text
 
 
-def read_resume(file_path):
-    if file_path.suffix.lower() == ".pdf":
+def read_resume(file_path: Path | str | BinaryIO, file_name: str | None = None):
+    suffix = Path(file_name or getattr(file_path, "name", file_path)).suffix.lower()
+    if suffix == ".pdf":
         return read_pdf(file_path)
-    elif file_path.suffix.lower() == ".docx":
+    elif suffix == ".docx":
         return read_docx(file_path)
     else:
         return None
 
 
+def main() -> None:
+    resume_folder = Path("resumes")
+    job = parse_job_description(job_description)
+    print(job.minimum_experience)
+    print(job.education_requirements)
+    all_results = []
 
-# lets do it now
-resume_folder = Path("resumes")
-all_results=[]
-for file_path in resume_folder.iterdir():
-    #C:\Users\Pratyush\padho_with_pratyush\week1\day5\resumes\abhay resume new - Abhay Singh.pdf
-    if file_path.suffix.lower() not in [".pdf", ".docx"]:
-        continue
-    print("\nProcessing:", file_path.name)
-    resume_text = read_resume(file_path)
-    parsed_resume=parse_resume(resume_text) # llm call1
-    time.sleep(5)
-    result = final_score(job, parsed_resume) #llm caLL2
-    #score and details
-    #acount chtgpt
-    # request bhejna shhur krega millions
-    #chattgot server jam ho jayega
-    time.sleep(5)
-    print("Score:", result.score)
-    all_results.append({
-        "name": parsed_resume.name,
-        "score": result.score,
-        "details": result.details
-    })
-all_results.sort(
-    key=lambda candidate: candidate["score"],
-    reverse=True
-)
-top_2 = all_results[:2]
-worst_2 = all_results[-2:]
+    for file_path in resume_folder.iterdir():
+        if file_path.suffix.lower() not in [".pdf", ".docx"]:
+            continue
+        print("\nProcessing:", file_path.name)
+        resume_text = read_resume(file_path)
+        if not resume_text:
+            print("No readable text found.")
+            continue
+        parsed_resume = parse_resume(resume_text)
+        time.sleep(5)
+        result = final_score(job, parsed_resume)
+        time.sleep(5)
+        print("Score:", result.score)
+        all_results.append({
+            "name": parsed_resume.name,
+            "score": result.score,
+            "details": result.details,
+        })
+
+    all_results.sort(key=lambda candidate: candidate["score"], reverse=True)
+
+    print("TOP 2 CANDIDATES")
+    for candidate in all_results[:2]:
+        print(candidate["name"], "-", candidate["score"], "%")
+        print(candidate["details"])
+
+    print("LOWEST 2 CANDIDATES")
+    for candidate in all_results[-2:]:
+        print(candidate["name"], "-", candidate["score"], "%")
+        print(candidate["details"])
 
 
-print("TOP 2 CANDIDATES")
-for candidate in top_2:
-
-    print(
-        candidate["name"],
-        "-",
-        candidate["score"],
-        "%"
-    )
-
-    print(candidate["details"])
-
-print("LOWEST 2 CANDIDATES")
-for candidate in worst_2:
-
-    print(
-        candidate["name"],
-        "-",
-        candidate["score"],
-        "%"
-    )
-    print(candidate["details"])
+if __name__ == "__main__":
+    main()
