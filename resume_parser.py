@@ -17,38 +17,53 @@ client: Groq | None = None
 model = "openai/gpt-oss-120b"
 
 
-job_description="""
+job_description = """
 Description
-Do you want to solve real customer problems through innovative technology? Do you enjoy working on scalable services in a collaborative team environment? Do you want to see your code directly impact millions of customers worldwide?
+How We Work
 
-At Amazon, we hire the best minds in technology to innovate and build on behalf of our customers. Customer obsession is part of our company DNA, which has made us one of the world's most beloved brands.
+At Proofpoint, you will be part of a global team committed to redefining cybersecurity, guided by our BRAVE core values: Bold, Responsive, Accountable, Visionary, and Exceptional.
 
-Our Software Development Engineers (SDEs) use modern technology to solve complex problems while seeing their work's impact first-hand. The challenges SDEs solve at Amazon are meaningful and influence millions of customers, sellers, and products globally. We seek individuals passionate about creating new products, features, and services while managing ambiguity in an environment where development cycles are measured in weeks, not years.
+Are you passionate about artificial intelligence and excited by the opportunity to turn emerging AI research into real-world cybersecurity solutions? Are you curious about how autonomous agents can transform the way organizations detect and respond to evolving threats?
 
-At Amazon, we believe in ownership at every level. As an SDE-I, you'll own the entire lifecycle of your code - from design through deployment and ongoing operations. This ownership mindset, combined with our commitment to operational excellence, ensures we deliver the highest quality solutions for our customers.
+Proofpoint is building the next generation of AI-powered security systems. We are looking for a highly motivated AI Research Intern to contribute to the design, development, and deployment of production-grade agentic AI systems that power intelligent security workflows at scale.
 
-We're looking for curious minds who think big and want to define tomorrow's technology. At Amazon, you'll grow into the high-impact engineer you know you can be, supported by a culture of learning and mentorship. Every day brings exciting new challenges and opportunities for personal growth.
-Key job responsibilities
-• Collaborate and communicate effectively with experienced cross-disciplinary Amazonians to design, build, and operate innovative products and services that delight our customers, while participating in technical discussions to drive solutions forward.
-• Design and develop scalable solutions using cloud-native architectures and microservices in a large distributed computing environment.
-• Participate in code reviews and contribute to technical documentation.
-• Build and maintain resilient distributed systems that are scalable, fault-tolerant, and cost-effective.
-• Leverage and contribute to the development of GenAI and AI-powered tools to enhance development productivity while staying current with emerging technologies.
-• Write clean, maintainable code following best practices and design patterns.
-• Work in an agile environment practicing CI/CD principles while participating in operational responsibilities including on-call duties.
-• Demonstrate operational excellence through monitoring, troubleshooting, and resolving production issues.
-Basic Qualifications
-- Experience with at least one general-purpose programming language such as Java, Python, C++, C#, Go, Rust, or TypeScript
-- Experience with data structure implementation, basic algorithm development, and/or object-oriented design principles
-- Currently has, or is in the process of obtaining a bachelor’s degree in Computer Science, Computer Engineering, Data Science, Information Systems, or related STEM fields
-- Must be 18 years of age of older
-Preferred Qualifications
-- Experience from previous technical internship(s) or demonstrated project experience
-- Experience with one or more of the following: AI tools for development productivity, Cloud platforms (preferably AWS), Database systems (SQL and NoSQL), Contributing to open-source projects, Version control systems, Debugging and troubleshooting complex systems
-- Demonstrated ability to learn and adapt to new technologies quickly
-- Basic understanding of software development lifecycle (SDLC)
-- Strong problem-solving and analytical skills
-- Excellent written and verbal communication skills
+In this role, you will work alongside security researchers, platform engineers, and product teams to explore cutting-edge agentic AI techniques and translate them into reliable, scalable, and cost-efficient automated detection and response capabilities.
+
+Qualifications
+
+Artificial Intelligence: Foundational knowledge of AI and machine learning concepts, with an interest in generative AI.
+Large Language Models (LLMs): Familiarity with LLMs, their capabilities, and practical applications.
+Agentic AI: Interest in autonomous agents, multi-agent architectures, and tool-using LLMs.
+Software Engineering: Understanding of software development principles and system design.
+AI Systems: Interest in building reliable, scalable, observable, and cost-efficient AI workflows.
+Research and Experimentation: Ability to explore emerging technologies, evaluate different approaches, and translate findings into practical solutions.
+What You Need to Bring to the Team
+
+Strong technical curiosity and a genuine passion for artificial intelligence and emerging technologies.
+Analytical thinking and the ability to approach complex problems creatively.
+A research-oriented mindset, with enthusiasm for experimentation and continuous improvement.
+A proactive and collaborative approach to problem-solving.
+Willingness to take initiative and gradually develop technical autonomy.
+Ability to work effectively in a fast-paced, multidisciplinary engineering environment.
+Openness to feedback, mentorship, and knowledge sharing.
+Your Day-to-Day
+
+AI Research and Experimentation: Explore emerging agentic AI techniques and evaluate their potential applications in cybersecurity.
+Agentic AI Development: Contribute to the design and implementation of autonomous agents and multi-agent systems supporting intelligent security workflows.
+LLM Orchestration: Explore and implement approaches for coordinating tool-using LLMs within automated detection and response systems.
+Performance and Reliability: Help optimize AI systems for reliability, scalability, composability, and cost efficiency in high-throughput production environments.
+Observability: Contribute to building observable AI pipelines that enable monitoring, evaluation, and continuous improvement.
+Security Applications: Collaborate with security researchers to translate AI capabilities into practical solutions for complex cybersecurity challenges.
+Cross-Functional Collaboration: Work alongside security researchers, platform engineers, and product teams to bridge the gap between AI research and production-ready solutions.
+Continuous Learning: Develop technical and research capabilities through hands-on experimentation, mentorship, and participation in innovative AI initiatives.
+Candidate Profile
+
+Currently pursuing a degree in Artificial Intelligence, Computer Science, Software Engineering, or a related technical field.
+Strong interest in generative AI, autonomous agents, and intelligent systems.
+Enthusiasm for exploring emerging research and applying it to real-world engineering challenges.
+Interest in cybersecurity and AI-powered detection and response capabilities.
+Eagerness to learn, experiment, and contribute to innovative projects.
+Ability to collaborate effectively within a multidisciplinary team.
 """
 class JobD(BaseModel):
     role: str
@@ -79,43 +94,34 @@ If information for a list is missing, return an empty list.
 Do not invent information.
 """
 
-user_prompt = f"""
-Analyze the following job description:
-
-{job_description}
-"""
-message_system={
-    "role" : "system",
-    "content" : system_prompt
-}
-message_user={
-    "role" : "user",
-    "content" : user_prompt
-}
-response_format={
-    "type" : "json_object"
+message_system = {
+    "role": "system",
+    "content": system_prompt,
 }
 
 
-messages=[message_system, message_user]
-
-response=client.chat.completions.create(model=model, messages=messages, response_format=response_format)
-
-
-answer=response.choices[0].message.content
-
-raw_json=answer
-# print(raw_json)
-
+def get_client() -> Groq:
+    global client
+    if client is None:
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
+            raise ValueError("GROQ_API_KEY is not set. Add it to your .env file.")
+        client = Groq(api_key=api_key)
+    return client
 
 
-import json
-job_data=json.loads(raw_json)
-
-job = JobD(**job_data)
-
-print(job.minimum_experience)
-print(job.education_requirements)
+def parse_job_description(description: str) -> JobD:
+    user_message = {
+        "role": "user",
+        "content": f"Analyze the following job description:\n\n{description}",
+    }
+    response = get_client().chat.completions.create(
+        model=model,
+        messages=[message_system, user_message],
+        response_format={"type": "json_object"},
+    )
+    data = json.loads(response.choices[0].message.content)
+    return JobD(**data)
 
 
 
