@@ -3,6 +3,7 @@ import os
 from io import BytesIO
 
 import streamlit as st
+from groq import APIStatusError
 from streamlit.errors import StreamlitSecretNotFoundError
 
 from resume_parser import (
@@ -110,6 +111,16 @@ if evaluate:
                         "score": match.score,
                         "details": match.details,
                     }
+        except APIStatusError as error:
+            if error.status_code == 413:
+                st.error(
+                    "Groq rejected this evaluation because it exceeded the model's "
+                    "tokens-per-minute limit. Wait about a minute and retry, shorten "
+                    "the job description or resume, or increase the model quota in "
+                    "Groq Console."
+                )
+            else:
+                raise
         except ValueError as error:
             st.error(f"Could not complete the evaluation: {error}")
 

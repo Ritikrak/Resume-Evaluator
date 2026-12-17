@@ -73,7 +73,7 @@ class JobD(BaseModel):
     education_requirements: list[str]
     responsibilities: list[str]
 
-jobd_schema = JobD.model_json_schema()
+jobd_schema = json.dumps(JobD.model_json_schema(), separators=(",", ":"))
 
 system_prompt = f"""
 You are an expert HR assistant.
@@ -121,6 +121,7 @@ def parse_job_description(description: str) -> JobD:
         model=model,
         messages=[message_system, user_message],
         response_format={"type": "json_object"},
+        max_completion_tokens=1000,
     )
     data = json.loads(response.choices[0].message.content)
     return JobD(**data)
@@ -152,19 +153,19 @@ class Resume(BaseModel):
     certifications: list[str] = []
 
 
-resume_schema = Resume.model_json_schema()
+resume_schema = json.dumps(Resume.model_json_schema(), separators=(",", ":"))
 def final_score(job,resume):
-    match_schema = MatchResult.model_json_schema()
+    match_schema = json.dumps(MatchResult.model_json_schema(), separators=(",", ":"))
     prompt = f"""
     You are an HR recruiter.
 
     Compare the candidate's resume with the job description.
 
     JOB DESCRIPTION:
-    {job.model_dump_json(indent=2)}
+    {job.model_dump_json()}
 
     CANDIDATE RESUME:
-    {resume.model_dump_json(indent=2)}
+    {resume.model_dump_json()}
     Return JSON matching this schema:
 
     {match_schema}
@@ -188,7 +189,12 @@ def final_score(job,resume):
     response_format={
         "type": "json_object"
     }
-    response = get_client().chat.completions.create(model=model, messages=messages, response_format=response_format)
+    response = get_client().chat.completions.create(
+        model=model,
+        messages=messages,
+        response_format=response_format,
+        max_completion_tokens=1000,
+    )
     data = json.loads(response.choices[0].message.content)
     return MatchResult(**data)
 def parse_resume(resume_text):
@@ -241,7 +247,12 @@ def parse_resume(resume_text):
     response_format={
         "type": "json_object"
     }
-    response=get_client().chat.completions.create(model=model, messages=messages, response_format=response_format)
+    response = get_client().chat.completions.create(
+        model=model,
+        messages=messages,
+        response_format=response_format,
+        max_completion_tokens=1800,
+    )
     raw_output = response.choices[0].message.content
     data = json.loads(raw_output)
     resume = Resume(**data)

@@ -101,6 +101,8 @@ For Streamlit Community Cloud, add the key in your app's **Settings > Secrets**:
 GROQ_API_KEY = "your_groq_api_key"
 ```
 
+If Groq rejects an evaluation because of its tokens-per-minute limit, wait about a minute and retry. If it continues, shorten the resume or job description, or increase the model quota in Groq Console.
+
 ### 6. Run the Application
 
 ```bash
