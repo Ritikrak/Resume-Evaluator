@@ -1,13 +1,14 @@
 import json
 import os
-import time
 import sys
 from pathlib import Path
 from typing import BinaryIO
 
 from dotenv import load_dotenv
+from docx import Document
 from groq import Groq
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from pypdf import PdfReader
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
@@ -16,88 +17,73 @@ load_dotenv()
 client: Groq | None = None
 model = "openai/gpt-oss-120b"
 
-
 job_description = """
 Description
-How We Work
+Do you want to solve real customer problems through innovative technology? Do you enjoy working on scalable services in a collaborative team environment? Do you want to see your code directly impact millions of customers worldwide?
 
-At Proofpoint, you will be part of a global team committed to redefining cybersecurity, guided by our BRAVE core values: Bold, Responsive, Accountable, Visionary, and Exceptional.
+At Amazon, we hire the best minds in technology to innovate and build on behalf of our customers. Customer obsession is part of our company DNA, which has made us one of the world's most beloved brands.
 
-Are you passionate about artificial intelligence and excited by the opportunity to turn emerging AI research into real-world cybersecurity solutions? Are you curious about how autonomous agents can transform the way organizations detect and respond to evolving threats?
+Our Software Development Engineers (SDEs) use modern technology to solve complex problems while seeing their work's impact first-hand. The challenges SDEs solve at Amazon are meaningful and influence millions of customers, sellers, and products globally. We seek individuals passionate about creating new products, features, and services while managing ambiguity in an environment where development cycles are measured in weeks, not years.
 
-Proofpoint is building the next generation of AI-powered security systems. We are looking for a highly motivated AI Research Intern to contribute to the design, development, and deployment of production-grade agentic AI systems that power intelligent security workflows at scale.
+At Amazon, we believe in ownership at every level. As an SDE-I, you'll own the entire lifecycle of your code - from design through deployment and ongoing operations. This ownership mindset, combined with our commitment to operational excellence, ensures we deliver the highest quality solutions for our customers.
 
-In this role, you will work alongside security researchers, platform engineers, and product teams to explore cutting-edge agentic AI techniques and translate them into reliable, scalable, and cost-efficient automated detection and response capabilities.
-
-Qualifications
-
-Artificial Intelligence: Foundational knowledge of AI and machine learning concepts, with an interest in generative AI.
-Large Language Models (LLMs): Familiarity with LLMs, their capabilities, and practical applications.
-Agentic AI: Interest in autonomous agents, multi-agent architectures, and tool-using LLMs.
-Software Engineering: Understanding of software development principles and system design.
-AI Systems: Interest in building reliable, scalable, observable, and cost-efficient AI workflows.
-Research and Experimentation: Ability to explore emerging technologies, evaluate different approaches, and translate findings into practical solutions.
-What You Need to Bring to the Team
-
-Strong technical curiosity and a genuine passion for artificial intelligence and emerging technologies.
-Analytical thinking and the ability to approach complex problems creatively.
-A research-oriented mindset, with enthusiasm for experimentation and continuous improvement.
-A proactive and collaborative approach to problem-solving.
-Willingness to take initiative and gradually develop technical autonomy.
-Ability to work effectively in a fast-paced, multidisciplinary engineering environment.
-Openness to feedback, mentorship, and knowledge sharing.
-Your Day-to-Day
-
-AI Research and Experimentation: Explore emerging agentic AI techniques and evaluate their potential applications in cybersecurity.
-Agentic AI Development: Contribute to the design and implementation of autonomous agents and multi-agent systems supporting intelligent security workflows.
-LLM Orchestration: Explore and implement approaches for coordinating tool-using LLMs within automated detection and response systems.
-Performance and Reliability: Help optimize AI systems for reliability, scalability, composability, and cost efficiency in high-throughput production environments.
-Observability: Contribute to building observable AI pipelines that enable monitoring, evaluation, and continuous improvement.
-Security Applications: Collaborate with security researchers to translate AI capabilities into practical solutions for complex cybersecurity challenges.
-Cross-Functional Collaboration: Work alongside security researchers, platform engineers, and product teams to bridge the gap between AI research and production-ready solutions.
-Continuous Learning: Develop technical and research capabilities through hands-on experimentation, mentorship, and participation in innovative AI initiatives.
-Candidate Profile
-
-Currently pursuing a degree in Artificial Intelligence, Computer Science, Software Engineering, or a related technical field.
-Strong interest in generative AI, autonomous agents, and intelligent systems.
-Enthusiasm for exploring emerging research and applying it to real-world engineering challenges.
-Interest in cybersecurity and AI-powered detection and response capabilities.
-Eagerness to learn, experiment, and contribute to innovative projects.
-Ability to collaborate effectively within a multidisciplinary team.
+We're looking for curious minds who think big and want to define tomorrow's technology. At Amazon, you'll grow into the high-impact engineer you know you can be, supported by a culture of learning and mentorship. Every day brings exciting new challenges and opportunities for personal growth.
+Key job responsibilities
+• Collaborate and communicate effectively with experienced cross-disciplinary Amazonians to design, build, and operate innovative products and services that delight our customers, while participating in technical discussions to drive solutions forward.
+• Design and develop scalable solutions using cloud-native architectures and microservices in a large distributed computing environment.
+• Participate in code reviews and contribute to technical documentation.
+• Build and maintain resilient distributed systems that are scalable, fault-tolerant, and cost-effective.
+• Leverage and contribute to the development of GenAI and AI-powered tools to enhance development productivity while staying current with emerging technologies.
+• Write clean, maintainable code following best practices and design patterns.
+• Work in an agile environment practicing CI/CD principles while participating in operational responsibilities including on-call duties.
+• Demonstrate operational excellence through monitoring, troubleshooting, and resolving production issues.
+Basic Qualifications
+- Experience with at least one general-purpose programming language such as Java, Python, C++, C#, Go, Rust, or TypeScript
+- Experience with data structure implementation, basic algorithm development, and/or object-oriented design principles
+- Currently has, or is in the process of obtaining a bachelor's degree in Computer Science, Computer Engineering, Data Science, Information Systems, or related STEM fields
+- Must be 18 years of age of older
+Preferred Qualifications
+- Experience from previous technical internship(s) or demonstrated project experience
+- Experience with one or more of the following: AI tools for development productivity, Cloud platforms (preferably AWS), Database systems (SQL and NoSQL), Contributing to open-source projects, Version control systems, Debugging and troubleshooting complex systems
+- Demonstrated ability to learn and adapt to new technologies quickly
+- Basic understanding of software development lifecycle (SDLC)
+- Strong problem-solving and analytical skills
+- Excellent written and verbal communication skills
 """
+
+
 class JobD(BaseModel):
     role: str
-    required_skills: list[str]
-    preferred_skills: list[str]
-    minimum_experience: float | None
-    education_requirements: list[str]
-    responsibilities: list[str]
+    required_skills: list[str] = Field(default_factory=list)
+    preferred_skills: list[str] = Field(default_factory=list)
+    minimum_experience: float | None = None
+    education_requirements: list[str] = Field(default_factory=list)
+    responsibilities: list[str] = Field(default_factory=list)
 
-jobd_schema = json.dumps(JobD.model_json_schema(), separators=(",", ":"))
 
-system_prompt = f"""
-You are an expert HR assistant.
+class MatchResult(BaseModel):
+    score: float
+    details: dict
 
-Your job is to analyze job descriptions and extract
-structured information from them.
 
-Return ONLY valid JSON matching this schema:
+class Experience(BaseModel):
+    company: str | None = None
+    role: str | None = None
+    duration: str | None = None
+    description: str | None = None
+    skills_used: list[str] = Field(default_factory=list)
 
-{jobd_schema}
-IMPORTANT:
-Do NOT return the schema itself.
-Do NOT return fields like "properties", "title" or "type".
-Fill the schema with actual information extracted from the job description.
 
-If minimum experience is not mentioned, return null.
-If information for a list is missing, return an empty list.
-Do not invent information.
-"""
-
-message_system = {
-    "role": "system",
-    "content": system_prompt,
-}
+class Resume(BaseModel):
+    name: str | None = None
+    email: str | None = None
+    phone: str | None = None
+    total_experience_years: float | None = None
+    skills: list[str] = Field(default_factory=list)
+    experiences: list[Experience] = Field(default_factory=list)
+    education: list[str] = Field(default_factory=list)
+    projects: list[str] = Field(default_factory=list)
+    certifications: list[str] = Field(default_factory=list)
 
 
 def get_client() -> Groq:
@@ -113,155 +99,88 @@ def get_client() -> Groq:
 
 
 def parse_job_description(description: str) -> JobD:
-    user_message = {
-        "role": "user",
-        "content": f"Analyze the following job description:\n\n{description}",
-    }
+    schema = json.dumps(JobD.model_json_schema(), separators=(",", ":"))
+    system_prompt = f"""
+You are an expert HR assistant. Analyze the job description and extract
+structured information matching this schema:
+
+{schema}
+
+Return only valid JSON with actual information from the description.
+Do not return the schema itself or invent information. Use null when
+minimum experience is not mentioned and empty lists when list information
+is missing.
+"""
     response = get_client().chat.completions.create(
         model=model,
-        messages=[message_system, user_message],
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {
+                "role": "user",
+                "content": f"Analyze the following job description:\n\n{description}",
+            },
+        ],
         response_format={"type": "json_object"},
-        max_completion_tokens=1000,
+        max_completion_tokens=2048,
     )
     data = json.loads(response.choices[0].message.content)
     return JobD(**data)
 
 
-
-#parse real
-class MatchResult(BaseModel):
-    score: float
-    details: dict
-class Experience(BaseModel):
-    company: str | None = None
-    role: str | None = None
-    duration: str | None = None
-    description: str | None = None
-    skills_used: list[str] = []
-
-class Resume(BaseModel):
-    name: str | None = None
-    email: str | None = None
-    phone: str | None = None
-
-    total_experience_years: float | None = None
-
-    skills: list[str] = []
-    experiences: list[Experience] = []
-    education: list[str] = []
-    projects: list[str] = []
-    certifications: list[str] = []
-
-
-resume_schema = json.dumps(Resume.model_json_schema(), separators=(",", ":"))
-def final_score(job,resume):
-    match_schema = json.dumps(MatchResult.model_json_schema(), separators=(",", ":"))
+def final_score(job: JobD, resume: Resume) -> MatchResult:
+    schema = json.dumps(MatchResult.model_json_schema(), separators=(",", ":"))
     prompt = f"""
-    You are an HR recruiter.
+You are an HR recruiter. Compare the candidate's resume with the job description.
 
-    Compare the candidate's resume with the job description.
+JOB DESCRIPTION:
+{job.model_dump_json(indent=2)}
 
-    JOB DESCRIPTION:
-    {job.model_dump_json()}
+CANDIDATE RESUME:
+{resume.model_dump_json(indent=2)}
 
-    CANDIDATE RESUME:
-    {resume.model_dump_json()}
-    Return JSON matching this schema:
-
-    {match_schema}
-
-    Give me:
-
-    1. Candidate name
-    2. Matching skills
-    3. Missing important skills
-    4. Whether experience requirement is met
-    5. Overall match percentage from 0 to 100
-    6. A short final verdict
-
-    Keep the response concise and easy to read.
-    """
-    message={
-        "role": "user",
-        "content" : prompt
-    }
-    messages=[message]
-    response_format={
-        "type": "json_object"
-    }
+Return concise JSON matching this schema:
+{schema}
+Include matching skills, missing important skills, whether the experience
+requirement is met, an overall match percentage from 0 to 100, and a short
+final verdict.
+"""
     response = get_client().chat.completions.create(
         model=model,
-        messages=messages,
-        response_format=response_format,
-        max_completion_tokens=1000,
+        messages=[{"role": "user", "content": prompt}],
+        response_format={"type": "json_object"},
+        max_completion_tokens=2048,
     )
     data = json.loads(response.choices[0].message.content)
     return MatchResult(**data)
-def parse_resume(resume_text):
+
+
+def parse_resume(resume_text: str) -> Resume:
+    schema = json.dumps(Resume.model_json_schema(), separators=(",", ":"))
     system_prompt = f"""
-    You are an expert resume parser.
+You are an expert resume parser. Extract information based on meaning,
+not only exact section headings. Include internships in experiences and
+skills mentioned across the resume.
 
-    Extract information from the resume based on its meaning,
-    not only based on exact section headings.
+Return only valid JSON matching this schema:
+{schema}
 
-    Different resumes may use different headings.
-
-    For example:
-    - Experience
-    - Professional Experience
-    - Work History
-    - Employment
-    - Internships
-
-    These may all contain relevant experience.
-
-    Skills may also appear in the skills section, work experience,
-    internships or projects.
-
-    Return ONLY valid JSON matching this schema:
-
-    {resume_schema}
-
-    Important rules:
-
-    1. Do not invent information.
-    2. If a value is not available, return null.
-    3. If a list has no information, return an empty list.
-    4. Include internships inside experiences.
-    5. Extract skills mentioned across the entire resume.
-    """
-    user_prompt = f"""
-    Parse the following resume:
-
-    {resume_text}
-    """
-    message_system={
-        "role" : "system",
-        "content" : system_prompt
-    }
-    message_user={
-        "role" : "user",
-        "content" : user_prompt
-    }
-    messages=[message_system, message_user]
-    response_format={
-        "type": "json_object"
-    }
+Do not invent information. Use null when a value is unavailable and empty
+lists when list information is missing.
+"""
     response = get_client().chat.completions.create(
         model=model,
-        messages=messages,
-        response_format=response_format,
-        max_completion_tokens=1800,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Parse the following resume:\n\n{resume_text}"},
+        ],
+        response_format={"type": "json_object"},
+        max_completion_tokens=4096,
     )
-    raw_output = response.choices[0].message.content
-    data = json.loads(raw_output)
-    resume = Resume(**data)
-    return resume
+    data = json.loads(response.choices[0].message.content)
+    return Resume(**data)
 
 
-from pypdf import PdfReader
-from docx import Document
-def read_pdf(file_path: Path | str | BinaryIO):
+def read_pdf(file_path: Path | str | BinaryIO) -> str:
     reader = PdfReader(file_path)
     text = ""
     for page in reader.pages:
@@ -270,13 +189,14 @@ def read_pdf(file_path: Path | str | BinaryIO):
             text += page_text + "\n"
     return text
 
-def read_docx(file_path: Path | str | BinaryIO):
+
+def read_docx(file_path: Path | str | BinaryIO) -> str:
     document = Document(file_path)
     text = ""
     for paragraph in document.paragraphs:
         if paragraph.text.strip():
             text += paragraph.text + "\n"
-    
+
     for table in document.tables:
         for row in table.rows:
             for cell in row.cells:
@@ -285,51 +205,46 @@ def read_docx(file_path: Path | str | BinaryIO):
     return text
 
 
-def read_resume(file_path: Path | str | BinaryIO, file_name: str | None = None):
+def read_resume(
+    file_path: Path | str | BinaryIO,
+    file_name: str | None = None,
+) -> str | None:
     suffix = Path(file_name or getattr(file_path, "name", file_path)).suffix.lower()
     if suffix == ".pdf":
         return read_pdf(file_path)
-    elif suffix == ".docx":
+    if suffix == ".docx":
         return read_docx(file_path)
-    else:
-        return None
+    return None
 
 
 def main() -> None:
     resume_folder = Path("resumes")
     job = parse_job_description(job_description)
-    print(job.minimum_experience)
-    print(job.education_requirements)
-    all_results = []
+    results = []
 
     for file_path in resume_folder.iterdir():
-        if file_path.suffix.lower() not in [".pdf", ".docx"]:
+        if file_path.suffix.lower() not in {".pdf", ".docx"}:
             continue
-        print("\nProcessing:", file_path.name)
+        print(f"\nProcessing: {file_path.name}")
         resume_text = read_resume(file_path)
         if not resume_text:
             print("No readable text found.")
             continue
-        parsed_resume = parse_resume(resume_text)
-        time.sleep(5)
-        result = final_score(job, parsed_resume)
-        time.sleep(5)
+        resume = parse_resume(resume_text)
+        result = final_score(job, resume)
         print("Score:", result.score)
-        all_results.append({
-            "name": parsed_resume.name,
-            "score": result.score,
-            "details": result.details,
-        })
+        results.append(
+            {"name": resume.name, "score": result.score, "details": result.details}
+        )
 
-    all_results.sort(key=lambda candidate: candidate["score"], reverse=True)
-
+    results.sort(key=lambda candidate: candidate["score"], reverse=True)
     print("TOP 2 CANDIDATES")
-    for candidate in all_results[:2]:
+    for candidate in results[:2]:
         print(candidate["name"], "-", candidate["score"], "%")
         print(candidate["details"])
 
     print("LOWEST 2 CANDIDATES")
-    for candidate in all_results[-2:]:
+    for candidate in results[-2:]:
         print(candidate["name"], "-", candidate["score"], "%")
         print(candidate["details"])
 
