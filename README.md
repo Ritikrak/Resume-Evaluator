@@ -138,9 +138,10 @@ uv run streamlit run streamlit_app.py
 
 ## 👨‍💻 Author
 
-**Your Name**
+**Ritik Raj**
 
-- GitHub: [Your GitHub](https://github.com/ritikrak)
+- GitHub: (https://github.com/ritikrak)
+- LINK: (https://resume-evaluator-6tpktnepbopewstnxlfpim.streamlit.app/)
 
 ## 📜 License
 
