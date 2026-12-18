@@ -119,6 +119,24 @@ if evaluate:
                     "the job description or resume, or increase the model quota in "
                     "Groq Console."
                 )
+            elif error.status_code == 400:
+                error_body = error.body
+                api_error = (
+                    error_body.get("error")
+                    if isinstance(error_body, dict)
+                    else None
+                )
+                if (
+                    isinstance(api_error, dict)
+                    and api_error.get("code") == "json_validate_failed"
+                ):
+                    st.error(
+                        "Groq couldn't finish generating the structured response "
+                        "within the model's token limit. Try shortening the resume "
+                        "or job description, then retry."
+                    )
+                else:
+                    raise
             else:
                 raise
         except ValueError as error:
